@@ -1,0 +1,74 @@
+---
+# Written from direct observation of the public site on 2026-08-12. Nothing
+# here is copied from a third-party definition.
+#
+# The site publishes one catalog page and no search endpoint, so the workflow
+# reads the catalog and filters the parsed titles locally. Every detail page
+# offers several encodings of one film. The download block takes the full
+# DivX AVI and falls back to whatever .torrent the page has.
+id: publicdomaintorrents
+name: Public Domain Torrents
+description: "A film archive whose operator states that everything listed is believed to be in the public domain."
+language: en-US
+type: public
+encoding: UTF-8
+
+# The catalog is one large page. Two seconds between requests keeps a small
+# volunteer-run site from carrying a burst it never asked for.
+requestDelay: 2
+
+links:
+  - https://www.publicdomaintorrents.info/
+
+caps:
+  categorymappings:
+    - {id: "movie", cat: Movies, desc: "Movies"}
+  modes:
+    search: [q]
+    movie-search: [q]
+  allowrawsearch: true
+
+workflow:
+  version: 1
+  steps:
+    - id: catalog
+      request:
+        method: GET
+        path: nshowcat.html
+        inputs:
+          category: ALL
+      response:
+        type: html
+        rows: 'tr:has(a[href^="nshowmovie.html?movieid="])'
+  result:
+    fields:
+      title: 'a[href^="nshowmovie.html?movieid="]'
+      details:
+        selector: 'a[href^="nshowmovie.html?movieid="]'
+        attribute: href
+      category:
+        value: Movies
+    # The site has no search endpoint, so the query is applied here. Without
+    # this every search would answer with the whole catalog.
+    filter:
+      field: title
+      predicate: contains
+      value: "{{ .Keywords }}"
+
+download:
+  selectors:
+    # The full DivX AVI. The two smaller DivX files are named for the device
+    # they were made for, so excluding those two names leaves the full one.
+    - selector: 'a[href$=".avi.torrent"]:not([href*="_160."]):not([href*="_PocketPC."])'
+      attribute: href
+      filters:
+        # The page authors these links as http. The host answers https, and a
+        # tracker request that starts in the clear stays in the clear.
+        - name: replace
+          args: ["http://", "https://"]
+    # Some entries offer no AVI at all. Any .torrent is better than none.
+    - selector: 'a[href*="btdownload.php"][href$=".torrent"]'
+      attribute: href
+      filters:
+        - name: replace
+          args: ["http://", "https://"]
