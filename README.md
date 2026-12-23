@@ -17,6 +17,6 @@ site lists.
 
 ## Installation
 
-In Sockpuppet, open Settings, then Trackers, and enter this repository's URL.
-Sockpuppet shows the exact commit, the hosts, and everything else the package
-would be allowed to do before anything is installed.
+In Sockpuppet, open Settings, then Extensions, and enter this repository's URL.
+Sockpuppet shows the extension's name, the exact commit, the trackers it adds,
+and the hosts it may contact before anything is installed.
